@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Opare Admin</title>
+<meta name="theme-color" content="#0f9d8f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<main id="login-view" class="login-wrap" hidden>
+  <form id="login-form" class="login-card">
+    <div class="login-brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f9d8f"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><rect x="2" y="2" width="36" height="36" rx="11" fill="url(#lg)"/><path d="M9 17.5C9 14.5 11.4 12.5 14.5 12.5h2c3 0 5 2 5 5s-2 5-5 5h-2.2l-2.8 2.4v-2.6C9.8 21.6 9 19.8 9 17.5Z" fill="#fff"/><path d="M31 23.5c0-3-2.4-5-5.5-5h-2c-3 0-5 2-5 5s2 5 5 5h2.2l2.8 2.4v-2.6c1.7-.7 2.5-2.5 2.5-4.8Z" fill="#ffd166"/></svg>
+      <div><b>opare</b><span>admin panel</span></div>
+    </div>
+    <h1>Sign in</h1>
+    <p class="muted">Enter the admin password you set in the <code>ADMIN_PASSWORD</code> environment variable.</p>
+    <label for="login-pass">Password</label>
+    <input id="login-pass" name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+    <p id="login-msg" class="form-msg" role="alert"></p>
+    <button type="submit" class="btn primary block">Sign in</button>
+    <p class="login-foot"><a href="/">← Back to Opare</a></p>
+  </form>
+</main>
+
+<!-- ============ APP ============ -->
+<div id="app-view" hidden>
+  <aside class="side">
+    <div class="side-brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="11" fill="url(#lg)"/><path d="M9 17.5C9 14.5 11.4 12.5 14.5 12.5h2c3 0 5 2 5 5s-2 5-5 5h-2.2l-2.8 2.4v-2.6C9.8 21.6 9 19.8 9 17.5Z" fill="#fff"/><path d="M31 23.5c0-3-2.4-5-5.5-5h-2c-3 0-5 2-5 5s2 5 5 5h2.2l2.8 2.4v-2.6c1.7-.7 2.5-2.5 2.5-4.8Z" fill="#ffd166"/></svg>
+      <div><b>opare</b><span>admin</span></div>
+    </div>
+    <nav class="side-nav" id="side-nav" aria-label="Admin sections">
+      <button type="button" data-view="dashboard" class="on"><span>📊</span> Dashboard</button>
+      <button type="button" data-view="reports"><span>🚩</span> Reports <i class="nb" id="nb-reports" hidden>0</i></button>
+      <button type="button" data-view="bans"><span>⛔</span> Bans &amp; Appeals <i class="nb" id="nb-appeals" hidden>0</i></button>
+      <button type="button" data-view="filter"><span>🛡️</span> Filter rules</button>
+      <button type="button" data-view="ads"><span>📣</span> Sponsor &amp; Ads</button>
+      <button type="button" data-view="settings"><span>⚙️</span> Site settings</button>
+    </nav>
+    <div class="side-foot">
+      <a href="/" target="_blank" rel="noopener">Open the site ↗</a>
+      <button type="button" id="btn-logout" class="linkish">Log out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="view-title">Dashboard</h1>
+        <p class="muted small" id="view-sub">Live overview of Opare</p>
+      </div>
+      <div class="top-right">
+        <span class="online-pill"><span class="live-dot"></span><b id="top-online">0</b> online</span>
+        <button type="button" id="btn-refresh" class="btn small">⟳ Refresh</button>
+      </div>
+    </header>
+
+    <div id="default-pass-warn" class="warn-banner" hidden>
+      ⚠️ You are signed in with the <b>default admin password</b>. Set <code>ADMIN_PASSWORD</code> (and <code>APP_SECRET</code>) in your host's environment variables, then restart the server.
+    </div>
+
+    <main class="views">
+      <section id="view-dashboard" class="view"></section>
+      <section id="view-reports" class="view" hidden></section>
+      <section id="view-bans" class="view" hidden></section>
+      <section id="view-filter" class="view" hidden></section>
+      <section id="view-ads" class="view" hidden></section>
+      <section id="view-settings" class="view" hidden></section>
+    </main>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden role="status"></div>
+<script src="/admin.js"></script>
+</body>
+</html>

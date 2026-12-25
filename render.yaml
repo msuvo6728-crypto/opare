@@ -1,0 +1,28 @@
+# Render Blueprint — lets Render create the whole service from this repo.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Free plan notes:
+#   - WebSockets work.
+#   - The disk is ephemeral: data/db.json (stats, reports, bans, appeals, settings)
+#     resets on every redeploy / restart unless you attach a persistent disk (paid).
+#   - Free services sleep after 15 minutes without traffic; the first visit then
+#     takes ~30-60 seconds to wake up.
+services:
+  - type: web
+    name: opare
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/config
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: ADMIN_PASSWORD
+        sync: false          # Render asks you to type this in the dashboard; never stored in git
+      - key: APP_SECRET
+        generateValue: true  # Render generates a strong random value
+      - key: DATA_DIR
+        value: ./data

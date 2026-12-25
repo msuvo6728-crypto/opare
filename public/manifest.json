@@ -1,0 +1,18 @@
+{
+  "name": "Opare — Random stranger chat",
+  "short_name": "Opare",
+  "description": "Talk to a random stranger. Text only, no signup, no history. Bangla, Banglish or English. 18+.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#0f9d8f",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
