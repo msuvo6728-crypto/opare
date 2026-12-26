@@ -104,6 +104,31 @@
     sec.hidden = false;
   }
 
+  var adsensePushed = {};
+  function pushAdsense() {
+    if (adsensePushed.home) return;
+    adsensePushed.home = true;
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* ignore */ }
+  }
+
+  /* Google AdSense: one autorelaxed (multiplex) unit at the bottom of the home page content.
+     Never shown inside the chat, the gate or the admin panel. */
+  function renderAdsense() {
+    var sec = $('#adsense-home');
+    if (!sec) return;
+    var g = state.config && state.config.ads && state.config.ads.adsense;
+    var clientOk = g && /^ca-pub-\d{10,20}$/.test(String(g.client || ''));
+    var slotOk = g && /^\d{6,20}$/.test(String(g.multiplexSlot || ''));
+    if (!g || !g.enabled || !g.home || !clientOk || !slotOk) { sec.hidden = true; return; }
+    var ins = $('ins.adsbygoogle', sec);
+    if (ins) {
+      ins.setAttribute('data-ad-client', g.client);
+      ins.setAttribute('data-ad-slot', g.multiplexSlot);
+    }
+    sec.hidden = false;
+    pushAdsense();
+  }
+
   function renderInterestChips() {
     var wrap = $('#interest-chips');
     if (!wrap) return;
@@ -566,7 +591,7 @@
           state.config.notice = msg.notice || state.config.notice;
           state.config.ads = msg.ads || state.config.ads;
           state.config.maintenance = !!msg.maintenance;
-          renderNotice(); renderAd();
+          renderNotice(); renderAd(); renderAdsense();
         }
         break;
       }
@@ -627,7 +652,7 @@
       state.config = cfg;
       if (typeof cfg.online === 'number') state.online = cfg.online;
       if (cfg.maxMsgLength) { state.maxLen = cfg.maxMsgLength; updateComposerMax(); }
-      renderOnline(); renderNotice(); renderAd();
+      renderOnline(); renderNotice(); renderAd(); renderAdsense();
       if (cfg.maintenance) showMaint(cfg.maintenanceMsg);
     }).catch(function () { renderOnline(); });
   }

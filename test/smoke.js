@@ -121,11 +121,24 @@ async function run() {
       assert.match(html, /Opare/);
       assert.match(html, /\/app\.js/);
       assert.match(home.headers.get('content-security-policy') || '', /default-src 'self'/);
+      assert.match(home.headers.get('content-security-policy') || '', /script-src[^;]*https:\/\/pagead2\.googlesyndication\.com/);
+      assert.match(home.headers.get('content-security-policy') || '', /frame-src[^;]*https:\/\/googleads\.g\.doubleclick\.net/);
       assert.equal(home.headers.get('x-frame-options'), 'DENY');
-      for (const p of ['/admin', '/about', '/safety', '/privacy', '/terms', '/help', '/updates', '/transparency', '/styles.css', '/i18n.js', '/app.js', '/admin.js', '/admin.css', '/favicon.svg', '/manifest.json', '/robots.txt', '/sitemap.xml']) {
+      assert.match(html, /google-adsense-account" content="ca-pub-5396101717786472"/);
+      assert.match(html, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-5396101717786472/);
+      assert.match(html, /data-ad-slot="3242263083"/);
+      const adminHtml = await (await fetch(base + '/admin')).text();
+      assert.doesNotMatch(adminHtml, /adsbygoogle\.js/);
+      for (const p of ['/admin', '/about', '/safety', '/privacy', '/terms', '/help', '/updates', '/transparency', '/styles.css', '/i18n.js', '/app.js', '/admin.js', '/admin.css', '/favicon.svg', '/manifest.json', '/robots.txt', '/sitemap.xml', '/ads.txt']) {
         const r = await fetch(base + p);
         assert.equal(r.status, 200, `${p} should be 200, got ${r.status}`);
       }
+      const adsTxt = await (await fetch(base + '/ads.txt')).text();
+      assert.match(adsTxt, /^google\.com, pub-5396101717786472, DIRECT, f08c47fec0942fa0/);
+      const aboutHtml = await (await fetch(base + '/about')).text();
+      assert.match(aboutHtml, /data-ad-format="fluid"/);
+      assert.match(aboutHtml, /data-ad-slot="6605273116"/);
+      assert.match(aboutHtml, /data-ad-layout="in-article"/);
       const missing = await fetch(base + '/no-such-page', { headers: { accept: 'text/html' } });
       assert.equal(missing.status, 404);
       assert.match(await missing.text(), /Opare/);
@@ -134,7 +147,11 @@ async function run() {
     await step('config API returns defaults', async () => {
       const { status, json } = await admin('/api/config');
       assert.equal(status, 200);
-      assert.equal(json.ads.enabled, true);
+      assert.equal(json.ads.enabled, false); // placeholder sponsor card is off by default
+      assert.equal(json.ads.adsense.enabled, true);
+      assert.equal(json.ads.adsense.client, 'ca-pub-5396101717786472');
+      assert.equal(json.ads.adsense.inArticleSlot, '6605273116');
+      assert.equal(json.ads.adsense.multiplexSlot, '3242263083');
       assert.equal(json.maintenance, false);
       assert.ok(json.maxMsgLength >= 100);
     });
@@ -406,6 +423,25 @@ async function run() {
       c.send({ t: 'msg', text: 'this is badwordxyz here' });
       const blk = await c.waitFor('blocked_msg');
       assert.equal(blk.code, 'word');
+    });
+
+    await step('adsense settings apply live and bad slots are ignored', async () => {
+      const off = await admin('/api/admin/settings', { method: 'POST', body: { ads: { adsense: { enabled: false } } } });
+      assert.equal(off.status, 200);
+      assert.equal(off.json.settings.ads.adsense.enabled, false);
+      const aboutOff = await (await fetch(base + '/about')).text();
+      assert.doesNotMatch(aboutOff, /data-ad-slot="6605273116"/);
+      assert.match(aboutOff, /google-adsense-account/); // verification meta stays for AdSense review
+      const cfgOff = await admin('/api/config');
+      assert.equal(cfgOff.json.ads.adsense.enabled, false);
+
+      const bad = await admin('/api/admin/settings', { method: 'POST', body: { ads: { adsense: { enabled: true, inArticleSlot: 'abc<script>', multiplexSlot: '123' } } } });
+      assert.equal(bad.status, 200);
+      assert.equal(bad.json.settings.ads.adsense.inArticleSlot, '6605273116');
+      assert.equal(bad.json.settings.ads.adsense.multiplexSlot, '3242263083');
+      assert.equal(bad.json.settings.ads.adsense.enabled, true);
+      const aboutOn = await (await fetch(base + '/about')).text();
+      assert.match(aboutOn, /data-ad-slot="6605273116"/);
     });
 
     await step('maintenance mode ends chats and blocks new ones', async () => {

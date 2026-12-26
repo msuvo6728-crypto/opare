@@ -273,6 +273,19 @@ html[data-lang="bn"] .only-en { display: none !important; }
 .sponsor-text p { color: var(--muted); margin-bottom: 14px; }
 #ad-img { width: 190px; height: 130px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); flex: 0 0 auto; }
 
+/* ---------- Google AdSense slots (home + guide pages only, never inside chat) ---------- */
+.ad-slot {
+  margin: 28px 0 8px; padding: 12px 10px 10px; text-align: center;
+  border: 1px dashed var(--line); border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+}
+.ad-label {
+  display: block; margin-bottom: 8px; font-size: .68rem; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+}
+.ad-slot .adsbygoogle { display: block; width: 100%; min-height: 60px; }
+#adsense-home .ad-slot { margin-bottom: 0; }
+
 /* ---------- FAQ ---------- */
 .faq { display: grid; gap: 10px; margin-bottom: 34px; }
 .faq-item { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; }

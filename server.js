@@ -36,6 +36,52 @@ const MIME = {
 
 const PAGE_SLUGS = ['about', 'safety', 'privacy', 'terms', 'help', 'updates', 'transparency', 'respect'];
 
+/*
+ * Google AdSense needs its own script, frame and connection origins.
+ * Kept as explicit allow-lists so the rest of the site stays 'self' only.
+ */
+const ADSENSE_SCRIPT_SRC = [
+  'https://pagead2.googlesyndication.com',
+  'https://*.googlesyndication.com',
+  'https://*.google.com',
+  'https://*.doubleclick.net',
+  'https://*.googleadservices.com',
+  'https://*.googletagservices.com',
+  'https://*.googletagmanager.com',
+  'https://*.2mdn.net',
+  'https://*.gstatic.com',
+  'https://*.googleusercontent.com',
+  'https://adservice.google.com',
+  'https://fundingchoicesmessages.google.com',
+  'https://*.adtrafficquality.google'
+].join(' ');
+const ADSENSE_FRAME_SRC = [
+  'https://googleads.g.doubleclick.net',
+  'https://tpc.googlesyndication.com',
+  'https://*.googlesyndication.com',
+  'https://*.doubleclick.net',
+  'https://*.google.com',
+  'https://*.googleadservices.com',
+  'https://*.googletagservices.com',
+  'https://*.2mdn.net',
+  'https://*.gstatic.com',
+  'https://*.googleusercontent.com',
+  'https://fundingchoicesmessages.google.com',
+  'https://*.adtrafficquality.google'
+].join(' ');
+const ADSENSE_CONNECT_SRC = [
+  'https://*.googlesyndication.com',
+  'https://*.google.com',
+  'https://*.doubleclick.net',
+  'https://*.googleadservices.com',
+  'https://*.googletagservices.com',
+  'https://*.googletagmanager.com',
+  'https://*.google-analytics.com',
+  'https://*.adtrafficquality.google',
+  'https://*.gstatic.com',
+  'https://fundingchoicesmessages.google.com'
+].join(' ');
+
 function securityHeaders(res, isHttps) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -44,8 +90,10 @@ function securityHeaders(res, isHttps) {
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; " +
-    "script-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; font-src 'self' data:; " +
-    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    `script-src 'self' 'unsafe-inline' ${ADSENSE_SCRIPT_SRC}; ` +
+    `connect-src 'self' ws: wss: ${ADSENSE_CONNECT_SRC}; ` +
+    `frame-src ${ADSENSE_FRAME_SRC}; ` +
+    "font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
   );
   if (isHttps) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 }
@@ -210,6 +258,20 @@ function createApp(opts = {}) {
       if (typeof a.image === 'string') {
         const u = a.image.trim().slice(0, 500);
         ads.image = u === '' || /^https?:\/\//i.test(u) ? u : ads.image;
+      }
+      if (a.adsense && typeof a.adsense === 'object' && ads.adsense) {
+        const g = a.adsense;
+        const cur = ads.adsense;
+        for (const k of ['enabled', 'home', 'pages']) {
+          if (typeof g[k] === 'boolean') cur[k] = g[k];
+        }
+        if (typeof g.client === 'string' && /^ca-pub-\d{10,20}$/.test(g.client.trim())) cur.client = g.client.trim();
+        for (const k of ['inArticleSlot', 'multiplexSlot']) {
+          if (g[k] !== undefined) {
+            const v = String(g[k]).trim();
+            if (v === '' || /^\d{6,20}$/.test(v)) cur[k] = v;
+          }
+        }
       }
     }
 
@@ -466,9 +528,16 @@ function createApp(opts = {}) {
       res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' });
       return res.end(body);
     }
+    if (clean === '/ads.txt') {
+      const g = (store.settings.ads && store.settings.ads.adsense) || {};
+      const publisher = String(g.client || '').replace(/^ca-/, '');
+      const body = /^pub-\d{10,20}$/.test(publisher) ? `google.com, ${publisher}, DIRECT, f08c47fec0942fa0\n` : '';
+      res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' });
+      return res.end(body);
+    }
     if (clean === '/sitemap.xml') {
       const host = req.headers.host || 'localhost';
-      const urls = ['/', ...PAGE_SLUGS].map(s => `<url><loc>https://${host}${s}</loc><lastmod>2026-12-25</lastmod></url>`).join('');
+      const urls = ['/', ...PAGE_SLUGS].map(s => `<url><loc>https://${host}${s}</loc><lastmod>2026-12-26</lastmod></url>`).join('');
       res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' });
       return res.end(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
     }
@@ -477,7 +546,7 @@ function createApp(opts = {}) {
     }
     const slug = clean.startsWith('/') ? clean.slice(1) : clean;
     if (Object.prototype.hasOwnProperty.call(pages.PAGES, slug)) {
-      return html(res, 200, pages.renderPage(slug));
+      return html(res, 200, pages.renderPage(slug, { adsense: store.settings.ads.adsense }));
     }
 
     /* ---- static files (public/) ---- */

@@ -23,7 +23,7 @@
     reports: ['Reports', 'Review reported chats — the last 50 messages are attached'],
     bans: ['Bans & Appeals', 'Active bans, lifted bans and appeals from banned visitors'],
     filter: ['Filter rules', 'Words, links, phone numbers and automatic ban thresholds'],
-    ads: ['Sponsor & Ads', 'The sponsored card shown on the home page'],
+    ads: ['Sponsor & Ads', 'Google AdSense units and the optional sponsor card'],
     settings: ['Site settings', 'Notice bar, maintenance mode and chat limits']
   };
 
@@ -492,15 +492,30 @@
 
   function renderAds() {
     var a = state.settings.ads;
+    var g = a.adsense || {};
     function field(label, key, hint, kind) {
       var val = esc(a[key] == null ? '' : a[key]);
       return '<label class="field"><span>' + label + (hint ? ' <small>' + hint + '</small>' : '') + '</span>' +
         '<input type="' + (kind || 'text') + '" data-ad="' + key + '" value="' + val + '"></label>';
     }
     $('#view-ads').innerHTML =
+      '<form id="adsense-form" class="panel" autocomplete="off">' +
+        '<h2>Google AdSense</h2>' +
+        '<p class="hint">Google AdSense shows on the <b>home page</b> (one autorelaxed unit at the bottom of the content) and on the <b>guide pages</b> (one in-article unit at the end of each guide). Ads never appear inside a chat, the 18+ gate or this admin panel. Publisher ID: <code>' + esc(g.client || '') + '</code> · <code>ads.txt</code> is served at <code>/ads.txt</code>.</p>' +
+        '<label class="switch" style="margin-bottom:10px"><input type="checkbox" data-as="enabled"' + (g.enabled ? ' checked' : '') + '><span><b>Turn Google AdSense on</b><small>Ads only fill after Google approves the site; while a unit is new or unfilled the space may stay empty.</small></span></label>' +
+        '<div class="switch-row" style="margin-bottom:12px">' +
+          '<label class="switch"><input type="checkbox" data-as="home"' + (g.home ? ' checked' : '') + '><span><b>Home page ad</b><small>Autorelaxed / multiplex unit below the home page content.</small></span></label>' +
+          '<label class="switch"><input type="checkbox" data-as="pages"' + (g.pages ? ' checked' : '') + '><span><b>Guide page ads</b><small>In-article unit on About, Safety, Privacy, Terms, Help, Updates and Transparency.</small></span></label>' +
+        '</div>' +
+        '<div class="f-grid">' +
+          '<label class="field"><span>In-article slot ID <small>(guide pages)</small></span><input type="text" inputmode="numeric" data-as="inArticleSlot" value="' + esc(g.inArticleSlot || '') + '"></label>' +
+          '<label class="field"><span>Multiplex / autorelaxed slot ID <small>(home page)</small></span><input type="text" inputmode="numeric" data-as="multiplexSlot" value="' + esc(g.multiplexSlot || '') + '"></label>' +
+        '</div>' +
+        '<div class="form-actions"><button type="submit" class="btn primary">Save AdSense settings</button><span class="saved-note" id="adsense-saved"></span></div>' +
+      '</form>' +
       '<form id="ads-form" class="panel" autocomplete="off">' +
-        '<h2>Home page sponsor card</h2>' +
-        '<p class="hint">This is the only ad slot. It is shown on the home page only, clearly marked as sponsored, and never inside a chat. Leave title and text empty to hide the card.</p>' +
+        '<h2>Home page sponsor card (optional)</h2>' +
+        '<p class="hint">Your own sponsor card. It is shown on the home page only, clearly marked as sponsored, and never inside a chat. Leave title and text empty to hide the card, or switch it off if you only want AdSense.</p>' +
         '<label class="switch" style="margin-bottom:14px"><input type="checkbox" data-ad="enabled"' + (a.enabled ? ' checked' : '') + '><span><b>Show the sponsor card on the home page</b><small>Visitors see it in their own language (Bangla or English).</small></span></label>' +
         '<div class="f-grid">' +
           field('Badge (EN)', 'badgeEn', 'e.g. Sponsored') +
@@ -516,6 +531,23 @@
         '</div>' +
         '<div class="form-actions"><button type="submit" class="btn primary">Save sponsor card</button><span class="saved-note" id="ads-saved"></span></div>' +
       '</form>';
+
+    $('#adsense-form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var form = ev.currentTarget;
+      var adsense = {
+        enabled: !!form.querySelector('[data-as="enabled"]').checked,
+        home: !!form.querySelector('[data-as="home"]').checked,
+        pages: !!form.querySelector('[data-as="pages"]').checked,
+        inArticleSlot: form.querySelector('[data-as="inArticleSlot"]').value.trim(),
+        multiplexSlot: form.querySelector('[data-as="multiplexSlot"]').value.trim()
+      };
+      if (!/^\d{6,20}$/.test(adsense.inArticleSlot)) { toast('In-article slot must be a number (6 to 20 digits).', true); return; }
+      if (!/^\d{6,20}$/.test(adsense.multiplexSlot)) { toast('Multiplex slot must be a number (6 to 20 digits).', true); return; }
+      var btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      saveSettings({ ads: { adsense: adsense } }, 'AdSense settings saved.').then(function () { btn.disabled = false; });
+    });
 
     $('#ads-form').addEventListener('submit', function (ev) {
       ev.preventDefault();
