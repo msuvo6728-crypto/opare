@@ -285,6 +285,10 @@ html[data-lang="bn"] .only-en { display: none !important; }
 }
 .ad-slot .adsbygoogle { display: block; width: 100%; min-height: 60px; }
 #adsense-home .ad-slot { margin-bottom: 0; }
+/* While Google has not filled a unit (for example during AdSense review), close the empty box
+   instead of leaving a large blank area. Filled ads (data-ad-status="filled") are untouched. */
+.ad-slot ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
+.ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]) { display: none !important; }
 
 /* ---------- FAQ ---------- */
 .faq { display: grid; gap: 10px; margin-bottom: 34px; }
