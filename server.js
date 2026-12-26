@@ -562,7 +562,9 @@ function createApp(opts = {}) {
           return res.end();
         }
         const ext = path.extname(abs).toLowerCase();
-        const cache = ext === '.html' ? 'no-cache' : 'public, max-age=600';
+        // HTML, JS and CSS must refresh promptly after a deploy so markup, styles and
+        // AdSense wiring stay in sync; images and icons can be cached for a while.
+        const cache = ['.html', '.css', '.js'].includes(ext) ? 'no-cache' : 'public, max-age=600';
         return sendFile(res, abs, ext, cache, method === 'HEAD');
       }
     }
